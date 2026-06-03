@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CATATAN KEUANGAN ZMART BATOLA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #b91c1c; font-family: sans-serif; }
+        .card { box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2); }
+        .btn-red { transition: all 0.3s ease; }
+        .btn-red:hover { transform: scale(1.02); }
+        .bg-element { position: absolute; pointer-events: none; z-index: 0; font-size: 20px; animation: float 10s infinite linear; opacity: 0.6; }
+        @keyframes float { 0% { transform: translateY(100vh) translateX(0); } 100% { transform: translateY(-10vh) translateX(50px); } }
+    </style>
+</head>
+<body class="p-4 md:p-8 relative">
+    <div id="background-layer" class="fixed inset-0 overflow-hidden z-0"></div>
+    <div class="relative z-10 max-w-6xl mx-auto bg-white p-8 rounded-3xl card border border-red-800">
+        <h1 class="text-3xl font-extrabold text-red-900 mb-6 flex items-center">
+            <span class="mr-3 text-4xl">💰</span> CATATAN KEUANGAN ZMART BATOLA
+        </h1>
+        
+        <!-- Identitas Pengguna -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8 p-6 bg-red-50 rounded-2xl border border-red-100">
+            <div>
+                <label class="block text-sm font-semibold text-red-800 mb-2">Nama Pengguna:</label>
+                <input type="text" id="namaPengguna" onchange="simpanData()" class="w-full p-3 border-2 border-red-200 rounded-xl outline-none" placeholder="Masukkan nama...">
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-red-800 mb-2">Asal Tempat Tinggal:</label>
+                <input type="text" id="asalTempat" onchange="simpanData()" class="w-full p-3 border-2 border-red-200 rounded-xl outline-none" placeholder="Masukkan alamat...">
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-red-800 mb-2">Saldo Awal (Bulan Lalu):</label>
+                <input type="number" id="saldoAwal" onchange="simpanData(); renderTabel()" class="w-full p-3 border-2 border-red-200 rounded-xl outline-none" placeholder="0">
+            </div>
+        </div>
+
+        <!-- Input Transaksi -->
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-8 p-6 bg-zinc-100 rounded-2xl border border-zinc-200">
+            <input type="date" id="tanggal" oninput="saveDraft()" class="p-3 border-2 rounded-xl border-zinc-200 focus:border-red-500 outline-none">
+            <input type="text" id="keterangan" oninput="saveDraft()" placeholder="Keterangan" class="p-3 border-2 rounded-xl border-zinc-200 focus:border-red-500 outline-none">
+            <input type="number" id="masuk" oninput="saveDraft()" placeholder="Pemasukan" class="p-3 border-2 rounded-xl border-zinc-200 focus:border-red-500 outline-none">
+            <input type="number" id="keluar" oninput="saveDraft()" placeholder="Pengeluaran" class="p-3 border-2 rounded-xl border-zinc-200 focus:border-red-500 outline-none">
+            <button onclick="tambahTransaksi()" class="bg-red-600 text-white font-bold py-3 rounded-xl hover:bg-red-700 btn-red">Simpan</button>
+        </div>
+
+        <!-- Statistik -->
+        <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
+            <div class="bg-red-600 text-white p-4 rounded-2xl"><div class="text-[10px] font-bold uppercase tracking-wider">Total Masuk</div><div id="totalMasuk" class="text-xl font-bold mt-1">0</div></div>
+            <div class="bg-red-700 text-white p-4 rounded-2xl"><div class="text-[10px] font-bold uppercase tracking-wider">Total Keluar</div><div id="totalKeluar" class="text-xl font-bold mt-1">0</div></div>
+            <div class="bg-red-800 text-white p-4 rounded-2xl"><div class="text-[10px] font-bold uppercase tracking-wider">Saldo Akhir</div><div id="saldoAkhir" class="text-xl font-bold mt-1">0</div></div>
+            <div class="bg-red-900 text-white p-4 rounded-2xl"><div class="text-[10px] font-bold uppercase tracking-wider">Bersih 10%</div><div id="keuntunganBersih" class="text-xl font-bold mt-1">0</div></div>
+            <div class="bg-indigo-700 text-white p-4 rounded-2xl"><div class="text-[10px] font-bold uppercase tracking-wider">Avg Kotor/Bln</div><div id="avgKotor" class="text-xl font-bold mt-1">0</div></div>
+            <div class="bg-purple-700 text-white p-4 rounded-2xl"><div class="text-[10px] font-bold uppercase tracking-wider">Avg Bersih/Bln</div><div id="avgBersih" class="text-xl font-bold mt-1">0</div></div>
+        </div>
+
+        <button onclick="exportCSV()" class="mb-6 flex items-center gap-2 bg-zinc-800 text-white px-6 py-3 rounded-xl hover:bg-zinc-950 transition font-semibold">
+            <span>📊</span> Export & Kirim ke WA (6288807056452)
+        </button>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-red-50 text-red-900 uppercase text-xs">
+                        <th class="p-4 border-b">Tanggal</th>
+                        <th class="p-4 border-b">Keterangan</th>
+                        <th class="p-4 border-b">Pemasukan</th>
+                        <th class="p-4 border-b">Pengeluaran</th>
+                        <th class="p-4 border-b">Saldo</th>
+                        <th class="p-4 border-b">Keuntungan Bersih</th>
+                        <th class="p-4 border-b">Pendapatan Bersih 10%</th>
+                        <th class="p-4 border-b">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="tabelBody" class="text-zinc-700"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        let transaksi = JSON.parse(localStorage.getItem('dataKas')) || [];
+        
+        // Load data saat pertama kali buka
+        document.getElementById('namaPengguna').value = localStorage.getItem('namaUser') || '';
+        document.getElementById('asalTempat').value = localStorage.getItem('asalTempat') || '';
+        document.getElementById('saldoAwal').value = localStorage.getItem('saldoAwal') || 0;
+        
+        // Restore Draft
+        const draft = JSON.parse(localStorage.getItem('draftTransaksi'));
+        if (draft) {
+            document.getElementById('tanggal').value = draft.tanggal || new Date().toISOString().split('T')[0];
+            document.getElementById('keterangan').value = draft.keterangan || '';
+            document.getElementById('masuk').value = draft.masuk || '';
+            document.getElementById('keluar').value = draft.keluar || '';
+        } else {
+            document.getElementById('tanggal').valueAsDate = new Date();
+        }
+
+        function createBackgroundElements() {
+            const container = document.getElementById('background-layer');
+            for (let i = 0; i < 50; i++) {
+                const span = document.createElement('span');
+                span.innerHTML = Math.random() > 0.5 ? '🐸' : '🦋';
+                span.className = 'bg-element';
+                span.style.left = Math.random() * 100 + 'vw';
+                span.style.animationDuration = (5 + Math.random() * 10) + 's';
+                span.style.animationDelay = (Math.random() * 5) + 's';
+                container.appendChild(span);
+            }
+        }
+        createBackgroundElements();
+
+        function saveDraft() {
+            const draft = {
+                tanggal: document.getElementById('tanggal').value,
+                keterangan: document.getElementById('keterangan').value,
+                masuk: document.getElementById('masuk').value,
+                keluar: document.getElementById('keluar').value
+            };
+            localStorage.setItem('draftTransaksi', JSON.stringify(draft));
+        }
+
+        function simpanData() { 
+            localStorage.setItem('namaUser', document.getElementById('namaPengguna').value);
+            localStorage.setItem('asalTempat', document.getElementById('asalTempat').value);
+            localStorage.setItem('saldoAwal', document.getElementById('saldoAwal').value);
+        }
+
+        function renderTabel() {
+            const body = document.getElementById('tabelBody');
+            body.innerHTML = '';
+            let saldo = parseInt(document.getElementById('saldoAwal').value) || 0;
+            let totalM = 0;
+            let totalK = 0;
+            const bulanData = {};
+
+            transaksi.forEach((t, index) => {
+                let m = parseInt(t.masuk) || 0;
+                let k = parseInt(t.keluar) || 0;
+                saldo += (m - k);
+                totalM += m;
+                totalK += k;
+                const bulan = t.tanggal.substring(0, 7);
+                if (!bulanData[bulan]) bulanData[bulan] = 0;
+                bulanData[bulan] += m;
+                let untung = (m - k > 0) ? (m - k) : 0;
+                let bersih10 = (m * 0.1).toFixed(0);
+
+                body.innerHTML += `
+                    <tr class="hover:bg-red-50 transition border-b border-zinc-100">
+                        <td class="p-4">${t.tanggal}</td>
+                        <td class="p-4">${t.keterangan}</td>
+                        <td class="p-4 font-mono text-green-700 font-bold">${m.toLocaleString()}</td>
+                        <td class="p-4 font-mono text-red-700 font-bold">${k.toLocaleString()}</td>
+                        <td class="p-4 font-bold font-mono">${saldo.toLocaleString()}</td>
+                        <td class="p-4 font-mono text-blue-700">${untung.toLocaleString()}</td>
+                        <td class="p-4 font-mono text-indigo-700">${bersih10.toLocaleString()}</td>
+                        <td class="p-4"><button onclick="hapus(${index})" class="text-red-500 hover:text-red-700 font-bold px-3 py-1 bg-red-100 rounded-lg">X</button></td>
+                    </tr>
+                `;
+            });
+
+            document.getElementById('totalMasuk').innerText = totalM.toLocaleString();
+            document.getElementById('totalKeluar').innerText = totalK.toLocaleString();
+            document.getElementById('saldoAkhir').innerText = saldo.toLocaleString();
+            document.getElementById('keuntunganBersih').innerText = (totalM * 0.1).toLocaleString();
+            const jumlahBulan = Object.keys(bulanData).length || 1;
+            const avgKotor = (Object.values(bulanData).reduce((a, b) => a + b, 0) / jumlahBulan).toFixed(0);
+            document.getElementById('avgKotor').innerText = parseInt(avgKotor).toLocaleString();
+            document.getElementById('avgBersih').innerText = (avgKotor * 0.1).toFixed(0).toLocaleString();
+        }
+
+        function exportCSV() {
+            const namaUser = document.getElementById('namaPengguna').value.trim() || 'Laporan';
+            const asalTempat = document.getElementById('asalTempat').value.trim() || '-';
+            let csv = 'BUKU KAS MUSTAHIK ZMART\nNama: ' + namaUser + '\nAsal: ' + asalTempat + '\n\nTanggal,Keterangan,Pemasukan,Pengeluaran,Saldo,Keuntungan Bersih,Pendapatan Bersih 10%\n';
+            let saldo = parseInt(document.getElementById('saldoAwal').value) || 0;
+            
+            transaksi.forEach(t => {
+                let m = parseInt(t.masuk) || 0;
+                let k = parseInt(t.keluar) || 0;
+                saldo += (m - k);
+                let untung = (m - k > 0) ? (m - k) : 0;
+                let bersih10 = (m * 0.1).toFixed(0);
+                csv += `${t.tanggal},"${t.keterangan}",${m},${k},${saldo},${untung},${bersih10}\n`;
+            });
+            
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.setAttribute('href', url);
+            a.setAttribute('download', `${namaUser.replace(/\s+/g, '_')}_Laporan.csv`);
+            a.click();
+            window.open(`https://wa.me/6288807056452?text=Halo, ini laporan keuangan untuk ${namaUser} dari ${asalTempat}.`, '_blank');
+        }
+
+        function tambahTransaksi() {
+            const t = { 
+                tanggal: document.getElementById('tanggal').value, 
+                keterangan: document.getElementById('keterangan').value, 
+                masuk: document.getElementById('masuk').value || 0, 
+                keluar: document.getElementById('keluar').value || 0 
+            };
+            if(!t.keterangan) return alert("Isi keterangan!");
+            transaksi.push(t);
+            localStorage.setItem('dataKas', JSON.stringify(transaksi));
+            
+            // Clear draft
+            localStorage.removeItem('draftTransaksi');
+            document.getElementById('keterangan').value = '';
+            document.getElementById('masuk').value = '';
+            document.getElementById('keluar').value = '';
+            
+            renderTabel();
+        }
+        function hapus(index) { transaksi.splice(index, 1); localStorage.setItem('dataKas', JSON.stringify(transaksi)); renderTabel(); }
+        renderTabel();
+    </script>
+</body>
+</html>
